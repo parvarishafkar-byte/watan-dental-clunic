@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123c45">
+<title>دیتابیس کلینیک تخصصی دندان وطن</title>
+<style>
+:root{--navy:#123c45;--teal:#167b78;--mint:#e8f4f1;--bg:#f4f7f7;--ink:#183238;--muted:#6b7e82;--line:#dce6e5;--white:#fff;--red:#b43d3d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,sans-serif;color:var(--ink);padding-bottom:35px}
+header{background:linear-gradient(135deg,#123c45,#167b78);color:white;padding:24px 18px 20px;border-radius:0 0 24px 24px}
+header h1{font-size:21px;margin:0 0 6px}header p{margin:0;font-size:13px;opacity:.85}
+.wrap{max-width:760px;margin:auto;padding:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:-2px}
+.stat{background:white;border:1px solid var(--line);border-radius:14px;padding:13px 8px;text-align:center}
+.stat b{display:block;font-size:21px;color:var(--teal)}.stat span{font-size:11px;color:var(--muted)}
+.tabs{display:flex;gap:7px;overflow:auto;margin:15px 0}
+.tabs button{white-space:nowrap;border:1px solid var(--line);background:white;color:var(--ink);border-radius:11px;padding:10px 13px;font-weight:600}
+.tabs button.active{background:var(--navy);color:white;border-color:var(--navy)}
+.panel{display:none}.panel.active{display:block}
+.card{background:white;border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:12px}
+h2{font-size:17px;margin:0 0 13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}
+label{font-size:12px;color:var(--muted)}
+input,select,textarea{font:inherit;font-size:14px;padding:11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%;min-width:0}
+textarea{min-height:78px;resize:vertical}
+button.primary{background:var(--teal);color:white;border:0;border-radius:11px;padding:12px 16px;font-weight:700}
+button.secondary{background:var(--mint);color:var(--navy);border:1px solid #cfe3df;border-radius:10px;padding:10px 12px;font-weight:600}
+button.danger{background:#fff1f1;color:var(--red);border:1px solid #f0d0d0;border-radius:10px;padding:8px 10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.search{margin-bottom:10px}
+.patient{border:1px solid var(--line);border-radius:13px;padding:13px;margin:9px 0;background:#fff}
+.patient-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.patient h3{font-size:15px;margin:0 0 5px}.meta{font-size:12px;color:var(--muted);line-height:1.8}
+.pill{font-size:11px;background:var(--mint);color:var(--teal);padding:4px 8px;border-radius:20px;white-space:nowrap}
+.empty{text-align:center;color:var(--muted);padding:24px 8px;font-size:13px}
+.note{font-size:12px;color:var(--muted);line-height:1.8}
+hr{border:0;border-top:1px solid var(--line);margin:13px 0}
+.small{font-size:12px;color:var(--muted)}
+@media(max-width:420px){.grid{grid-template-columns:1fr 1fr}.stat b{font-size:18px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>معاینه‌خانه دندان وطن</h1>
+  <p>سیستم مدیریت بیماران و سوابق کلینیک</p>
+</header>
+<div class="wrap">
+  <div class="stats">
+    <div class="stat"><b id="countPatients">۰</b><span>مجموع بیماران</span></div>
+    <div class="stat"><b id="countVisits">۰</b><span>مجموع مراجعات</span></div>
+    <div class="stat"><b id="countBalance">۰</b><span>باقی‌داری (افغانی)</span></div>
+  </div>
+  <nav class="tabs">
+    <button type="button" class="active" data-tab="patients" onclick="showTab('patients')">بیماران</button>
+    <button type="button" data-tab="add" onclick="showTab('add')">ثبت بیمار</button>
+    <button type="button" data-tab="visit" onclick="showTab('visit')">ثبت مراجعه</button>
+    <button type="button" data-tab="finance" onclick="showTab('finance')">حساب‌ها</button>
+    <button type="button" data-tab="lab" onclick="showTab('lab')">لابراتوار دندان</button>
+    <button type="button" data-tab="purchase" onclick="showTab('purchase')">خرید لوازم</button>
+    <button type="button" data-tab="expenses" onclick="showTab('expenses')">مصارف</button>
+    <button type="button" data-tab="withdrawals" onclick="showTab('withdrawals')">برداشت</button>
+    <button type="button" data-tab="backup" onclick="showTab('backup')">پشتیبان‌گیری</button>
+  </nav>
+
+  <section id="patients" class="panel active">
+    <div class="card">
+      <h2>فهرست بیماران</h2>
+      <input id="search" class="search" placeholder="جستجو با نام، شماره یا کد بیمار…">
+      <div id="patientList"></div>
+    </div>
+  </section>
+
+  <section id="add" class="panel">
+    <div class="card">
+      <h2 id="patientFormTitle">ثبت بیمار جدید</h2>
+      <form id="patientForm">
+        <input type="hidden" id="editId">
+        <div class="grid">
+          <div class="field"><label>نام بیمار *</label><input id="name" required></div>
+          <div class="field"><label>نام پدر</label><input id="father"></div>
+          <div class="field"><label>سن</label><input id="age" type="number" min="0" max="120"></div>
+          <div class="field"><label>جنسیت</label><select id="gender"><option value="">انتخاب</option><option>مرد</option><option>زن</option></select></div>
+          <div class="field"><label>شماره تماس</label><input id="phone" type="tel"></div>
+          <div class="field"><label>تاریخ ثبت</label><input id="regDate" type="date"></div>
+          <div class="field full"><label>آدرس</label><input id="address"></div>
+          <div class="field full"><label>یادداشت / حساسیت دارویی</label><textarea id="patientNote"></textarea></div>
+        </div>
+        <div class="actions"><button class="primary" type="submit">ذخیره بیمار</button><button class="secondary" type="button" id="clearPatient">پاک‌کردن فورم</button></div>
+      </form>
+    </div>
+  </section>
+
+  <section id="visit" class="panel">
+    <div class="card">
+      <h2>ثبت مراجعه و درمان</h2>
+      <form id="visitForm">
+        <div class="grid">
+          <div class="field full"><label>بیمار *</label><select id="visitPatient" required><option value="">انتخاب بیمار</option></select></div>
+          <div class="field"><label>تاریخ مراجعه *</label><input id="visitDate" type="date" required></div>
+          <div class="field"><label>شماره دندان</label><input id="tooth" placeholder="مثلاً ۳۶"></div>
+          <div class="field full"><label>شکایت اصلی</label><textarea id="complaint"></textarea></div>
+          <div class="field full"><label>تشخیص</label><textarea id="diagnosis"></textarea></div>
+          <div class="field full"><label>درمان انجام‌شده / نسخه</label><textarea id="treatment"></textarea></div>
+          <div class="field"><label>هزینه (افغانی)</label><input id="cost" type="number" min="0" value="0"></div>
+          <div class="field"><label>پرداخت‌شده (افغانی)</label><input id="paid" type="number" min="0" value="0"></div>
+          <div class="field full"><label>یادداشت</label><textarea id="visitNote"></textarea></div>
+        </div>
+        <div class="actions"><button class="primary" type="submit">ذخیره مراجعه</button></div>
+      </form>
+    </div>
+  </section>
+
+  <section id="finance" class="panel">
+    <div class="card"><h2>گزارش مالی</h2><div id="financeSummary"></div><hr><div id="financeList"></div></div>
+  </section>
+
+  <section id="lab" class="panel">
+    <div class="card">
+      <h2>ثبت کار لابراتوار دندان</h2>
+      <form id="labForm">
+        <div class="grid">
+          <div class="field full"><label>نام بیمار</label><select id="labPatient"><option value="">بدون انتخاب بیمار</option></select></div>
+          <div class="field"><label>تاریخ ارسال</label><input id="labDate" type="date" required></div>
+          <div class="field"><label>تاریخ تحویل</label><input id="labDue" type="date"></div>
+          <div class="field"><label>نوع کار</label><select id="labType"><option>کراون / روکش</option><option>بریج</option><option>دنچر / دست دندان</option><option>ونیر</option><option>ایمپلنت</option><option>ارتودنسی</option><option>سایر</option></select></div>
+          <div class="field"><label>لابراتوار / تخنیکر</label><input id="labName"></div>
+          <div class="field"><label>هزینه لابراتوار (افغانی)</label><input id="labCost" type="number" min="0" value="0"></div>
+          <div class="field"><label>پرداخت‌شده (افغانی)</label><input id="labPaid" type="number" min="0" value="0"></div>
+          <div class="field full"><label>جزئیات کار / رنگ / شماره دندان</label><textarea id="labDetails"></textarea></div>
+          <div class="field full"><label>وضعیت</label><select id="labStatus"><option>ارسال‌شده</option><option>در حال ساخت</option><option>آماده تحویل</option><option>تحویل‌شده</option></select></div>
+        </div>
+        <div class="actions"><button class="primary" type="submit">ذخیره کار لابراتوار</button></div>
+      </form>
+    </div>
+    <div class="card"><h2>سوابق لابراتوار</h2><div id="labList"></div></div>
+  </section>
+
+  <section id="purchase" class="panel">
+    <div class="card">
+      <h2>ثبت خرید لوازم دندان</h2>
+      <form id="purchaseForm">
+        <div class="grid">
+          <div class="field"><label>تاریخ خرید</label><input id="purchaseDate" type="date" required></div>
+          <div class="field"><label>نام فروشنده</label><input id="seller"></div>
+          <div class="field full"><label>نام جنس / وسیله</label><input id="itemName" required></div>
+          <div class="field"><label>تعداد</label><input id="itemQty" type="number" min="0" value="1"></div>
+          <div class="field"><label>قیمت فی واحد (افغانی)</label><input id="itemPrice" type="number" min="0" value="0"></div>
+          <div class="field"><label>مجموع خرید (افغانی)</label><input id="purchaseTotal" type="number" min="0" value="0"></div>
+          <div class="field"><label>پرداخت‌شده (افغانی)</label><input id="purchasePaid" type="number" min="0" value="0"></div>
+          <div class="field full"><label>یادداشت</label><textarea id="purchaseNote"></textarea></div>
+        </div>
+        <div class="actions"><button class="primary" type="submit">ثبت خرید</button></div>
+      </form>
+    </div>
+    <div class="card"><h2>فهرست خریدها</h2><div id="purchaseList"></div></div>
+  </section>
+
+  <section id="expenses" class="panel">
+    <div class="card">
+      <h2>ثبت مصارف کلینیک</h2>
+      <form id="expenseForm">
+        <div class="grid">
+          <div class="field"><label>تاریخ</label><input id="expenseDate" type="date" required></div>
+          <div class="field"><label>نوع مصرف</label><select id="expenseType"><option>کرایه</option><option>برق و آب</option><option>معاش کارمندان</option><option>ترمیم و خدمات</option><option>ترانسپورت</option><option>نظافت</option><option>سایر</option></select></div>
+          <div class="field full"><label>شرح مصرف</label><input id="expenseDesc" required></div>
+          <div class="field"><label>مبلغ (افغانی)</label><input id="expenseAmount" type="number" min="0" required></div>
+          <div class="field"><label>پرداخت به</label><input id="expenseTo"></div>
+        </div>
+        <div class="actions"><button class="primary" type="submit">ثبت مصرف</button></div>
+      </form>
+    </div>
+    <div class="card"><h2>فهرست مصارف</h2><div id="expenseList"></div></div>
+  </section>
+
+  <section id="withdrawals" class="panel">
+    <div class="card">
+      <h2>ثبت برداشت پول</h2>
+      <form id="withdrawForm">
+        <div class="grid">
+          <div class="field"><label>تاریخ برداشت</label><input id="withdrawDate" type="date" required></div>
+          <div class="field"><label>برداشت‌کننده</label><input id="withdrawBy" required></div>
+          <div class="field"><label>مبلغ برداشت (افغانی)</label><input id="withdrawAmount" type="number" min="0" required></div>
+          <div class="field"><label>نوع برداشت</label><select id="withdrawType"><option>شخصی</option><option>سرمایه‌گذاری</option><option>امانت / قرض</option><option>سایر</option></select></div>
+          <div class="field full"><label>دلیل / توضیحات</label><textarea id="withdrawNote"></textarea></div>
+        </div>
+        <div class="actions"><button class="primary" type="submit">ثبت برداشت</button></div>
+      </form>
+    </div>
+    <div class="card"><h2>فهرست برداشت‌ها</h2><div id="withdrawList"></div></div>
+  </section>
+
+  <section id="backup" class="panel">
+    <div class="card">
+      <h2>پشتیبان‌گیری و انتقال اطلاعات</h2>
+      <p class="note">اطلاعات در حافظه همین مرورگر آیفون ذخیره می‌شود. برای جلوگیری از ضایع‌شدن معلومات، به‌طور منظم فایل پشتیبان بگیرید. با پاک‌کردن داده‌های Safari ممکن است اطلاعات محلی حذف شود.</p>
+      <div class="actions">
+        <button class="primary" id="exportBtn" type="button">دانلود فایل پشتیبان</button>
+        <button class="secondary" id="importBtn" type="button">بازیابی فایل پشتیبان</button>
+        <input id="importFile" type="file" accept="application/json" hidden>
+      </div>
+      <hr>
+      <p class="note">این نسخه برای استفاده محلی و آزمایشی است. برای اطلاعات واقعی بیماران، از آیفون قفل‌دار استفاده کنید و فایل پشتیبان را در جای امن نگه دارید. این برنامه فعلاً همگام‌سازی ابری یا رمز ورود چندکاربره ندارد.</p>
+      <button class="danger" id="deleteAll" type="button">حذف تمام اطلاعات</button>
+    </div>
+  </section>
+</div>
+<script>
+const KEY='watan_dental_db_v1';
+let db=load();
+function load(){
+ try{
+  let x=JSON.parse(localStorage.getItem(KEY))||{};
+  return {patients:x.patients||[],visits:x.visits||[],labs:x.labs||[],purchases:x.purchases||[],expenses:x.expenses||[],withdrawals:x.withdrawals||[]};
+ }catch(e){return {patients:[],visits:[],labs:[],purchases:[],expenses:[],withdrawals:[]}}
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function today(){return new Date().toISOString().slice(0,10)}
+function fa(n){return Number(n||0).toLocaleString('fa-IR')}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function showTab(t){
+ document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===t));
+ document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===t));
+ if(t==='visit'||t==='lab')fillPatientSelect();
+ if(t==='finance')renderFinance();
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+function switchTab(t){showTab(t)}
+function fillPatientSelect(){
+ let options=db.patients.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}">${esc(p.name)} — ${esc(p.phone||'بدون شماره')}</option>`).join('');
+ let s=document.getElementById('visitPatient'),old=s.value;s.innerHTML='<option value="">انتخاب بیمار</option>'+options;if(db.patients.some(p=>p.id===old))s.value=old;
+ let l=document.getElementById('labPatient'),lo=l.value;l.innerHTML='<option value="">بدون انتخاب بیمار</option>'+options;if(db.patients.some(p=>p.id===lo))l.value=lo;
+}
+function render(){
+ document.getElementById('countPatients').textContent=fa(db.patients.length);
+ document.getElementById('countVisits').textContent=fa(db.visits.length);
+ document.getElementById('countBalance').textContent=fa(db.visits.reduce((s,v)=>s+Math.max(0,(+v.cost||0)-(+v.paid||0)),0));
+ fillPatientSelect();renderPatients();renderFinance();renderLab();renderPurchases();renderExpenses();renderWithdrawals();
+}
+function renderPatients(){
+ let q=document.getElementById('search').value.trim().toLowerCase();
+ let arr=db.patients.filter(p=>[p.name,p.father,p.phone,p.id].join(' ').toLowerCase().includes(q));
+ let el=document.getElementById('patientList');
+ if(!arr.length){el.innerHTML='<div class="empty">هنوز بیماری ثبت نشده است.</div>';return}
+ el.innerHTML=arr.map(p=>{let vs=db.visits.filter(v=>v.patientId===p.id).sort((a,b)=>b.date.localeCompare(a.date));return `<article class="patient"><div class="patient-top"><div><h3>${esc(p.name)}</h3><div class="meta">کد: ${esc(p.id.slice(-6))} · ${esc(p.gender||'جنسیت ثبت نشده')} · ${p.age?fa(p.age)+' سال':'سن ثبت نشده'}<br>تماس: ${esc(p.phone||'—')} · نام پدر: ${esc(p.father||'—')}<br>مراجعات: ${fa(vs.length)}</div></div><span class="pill">${vs.length?'دارای سابقه':'بیمار جدید'}</span></div>${vs.length?`<hr><div class="meta"><b>آخرین مراجعه:</b> ${esc(vs[0].date)}<br><b>تشخیص:</b> ${esc(vs[0].diagnosis||'ثبت نشده')}<br><b>درمان:</b> ${esc(vs[0].treatment||'ثبت نشده')}</div>`:''}<div class="actions"><button class="secondary" onclick="newVisit('${p.id}')">ثبت مراجعه</button><button class="secondary" onclick="editPatient('${p.id}')">ویرایش</button><button class="danger" onclick="deletePatient('${p.id}')">حذف</button></div></article>`}).join('');
+}
+document.getElementById('search').addEventListener('input',renderPatients);
+document.getElementById('regDate').value=today();document.getElementById('visitDate').value=today();
+document.getElementById('patientForm').addEventListener('submit',e=>{
+ e.preventDefault();let eid=document.getElementById('editId').value;
+ let p={id:eid||id(),name:val('name'),father:val('father'),age:val('age'),gender:val('gender'),phone:val('phone'),regDate:val('regDate'),address:val('address'),note:val('patientNote')};
+ if(eid){db.patients=db.patients.map(x=>x.id===eid?p:x)}else db.patients.push(p);
+ save();clearPatientForm();alert('اطلاعات بیمار ذخیره شد.');switchTab('patients');
+});
+function val(x){return document.getElementById(x).value.trim()}
+function clearPatientForm(){document.getElementById('patientForm').reset();document.getElementById('editId').value='';document.getElementById('regDate').value=today();document.getElementById('patientFormTitle').textContent='ثبت بیمار جدید'}
+document.getElementById('clearPatient').onclick=clearPatientForm;
+function editPatient(pid){let p=db.patients.find(x=>x.id===pid);if(!p)return;['name','father','age','gender','phone','regDate','address'].forEach(k=>document.getElementById(k).value=p[k]||'');document.getElementById('patientNote').value=p.note||'';document.getElementById('editId').value=p.id;document.getElementById('patientFormTitle').textContent='ویرایش مشخصات بیمار';switchTab('add')}
+function deletePatient(pid){if(!confirm('این بیمار و تمام سوابق مراجعه او حذف شود؟'))return;db.patients=db.patients.filter(p=>p.id!==pid);db.visits=db.visits.filter(v=>v.patientId!==pid);save()}
+function newVisit(pid){switchTab('visit');document.getElementById('visitPatient').value=pid}
+document.getElementById('visitForm').addEventListener('submit',e=>{
+ e.preventDefault();let cost=+val('cost')||0,paid=+val('paid')||0;if(paid>cost&&!confirm('مبلغ پرداختی از هزینه بیشتر است. ثبت شود؟'))return;
+ db.visits.push({id:id(),patientId:val('visitPatient'),date:val('visitDate'),tooth:val('tooth'),complaint:val('complaint'),diagnosis:val('diagnosis'),treatment:val('treatment'),cost,paid,note:val('visitNote')});
+ save();e.target.reset();document.getElementById('visitDate').value=today();document.getElementById('cost').value=0;document.getElementById('paid').value=0;alert('مراجعه ثبت شد.');switchTab('patients');
+});
+function renderFinance(){
+ let cost=db.visits.reduce((s,v)=>s+(+v.cost||0),0),paid=db.visits.reduce((s,v)=>s+(+v.paid||0),0);
+ let extraPurchases=db.purchases.reduce((s,x)=>s+(+x.total||0),0), extraExpenses=db.expenses.reduce((s,x)=>s+(+x.amount||0),0), extraWithdrawals=db.withdrawals.reduce((s,x)=>s+(+x.amount||0),0);
+
+ document.getElementById('financeSummary').innerHTML=`<div class="grid"><div><div class="small">هزینه درمان ثبت‌شده</div><b>${fa(cost)} افغانی</b></div><div><div class="small">دریافتی از بیماران</div><b>${fa(paid)} افغانی</b></div><div><div class="small">باقی‌داری بیماران</div><b>${fa(cost-paid)} افغانی</b></div><div><div class="small">خرید لوازم</div><b>${fa(extraPurchases)} افغانی</b></div><div><div class="small">مصارف کلینیک</div><b>${fa(extraExpenses)} افغانی</b></div><div><div class="small">برداشت‌ها</div><b>${fa(extraWithdrawals)} افغانی</b></div></div><hr><div><b>مجموع خروج پول (خرید + مصارف + برداشت): ${fa(extraPurchases+extraExpenses+extraWithdrawals)} افغانی</b></div>`;
+ let rows=db.visits.slice().sort((a,b)=>b.date.localeCompare(a.date));
+ document.getElementById('financeList').innerHTML=rows.length?rows.map(v=>{let p=db.patients.find(x=>x.id===v.patientId);return `<div class="patient"><b>${esc(p?.name||'بیمار حذف‌شده')}</b><div class="meta">${esc(v.date)} · هزینه: ${fa(v.cost)} · پرداخت: ${fa(v.paid)} · باقی: ${fa((+v.cost||0)-(+v.paid||0))} افغانی</div></div>`}).join(''):'<div class="empty">هنوز اطلاعات مالی ثبت نشده است.</div>';
+}
+document.getElementById('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='watan-dental-backup-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)};
+document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
+document.getElementById('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.patients)||!Array.isArray(x.visits))throw Error();if(confirm('اطلاعات فعلی با فایل پشتیبان جایگزین شود؟')){db=x;save();alert('بازیابی انجام شد.')}}catch(err){alert('فایل پشتیبان معتبر نیست.')}e.target.value=''};
+document.getElementById('deleteAll').onclick=()=>{if(confirm('هشدار: تمام بیماران و سوابق برای همیشه از این مرورگر حذف می‌شود. ادامه می‌دهید؟')&&confirm('برای تأیید نهایی، حذف تمام اطلاعات را تأیید کنید؟')){db={patients:[],visits:[]};save()}};
+
+function listRows(items,mapper,empty){return items.length?items.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(mapper).join(''):`<div class="empty">${empty}</div>`}
+function renderLab(){
+ let el=document.getElementById('labList');if(!el)return;
+ el.innerHTML=listRows(db.labs,x=>{let p=db.patients.find(y=>y.id===x.patientId);return `<div class="patient"><div class="patient-top"><b>${esc(p?.name||'بیمار انتخاب‌نشده')} — ${esc(x.type)}</b><span class="pill">${esc(x.status)}</span></div><div class="meta">ارسال: ${esc(x.date)} · تحویل: ${esc(x.due||'—')}<br>لابراتوار: ${esc(x.labName||'—')} · هزینه: ${fa(x.cost)} · پرداخت: ${fa(x.paid)}<br>جزئیات: ${esc(x.details||'—')}</div><div class="actions"><button class="danger" onclick="removeEntry('labs','${x.id}')">حذف</button></div></div>`},'هنوز کاری به لابراتوار ثبت نشده است.');
+}
+function renderPurchases(){
+ let el=document.getElementById('purchaseList');if(!el)return;
+ el.innerHTML=listRows(db.purchases,x=>`<div class="patient"><b>${esc(x.itemName)}</b><div class="meta">تاریخ: ${esc(x.date)} · فروشنده: ${esc(x.seller||'—')}<br>تعداد: ${fa(x.qty)} · مجموع: ${fa(x.total)} · پرداخت: ${fa(x.paid)} افغانی<br>یادداشت: ${esc(x.note||'—')}</div><div class="actions"><button class="danger" onclick="removeEntry('purchases','${x.id}')">حذف</button></div></div>`,'هنوز خریدی ثبت نشده است.');
+}
+function renderExpenses(){
+ let el=document.getElementById('expenseList');if(!el)return;
+ el.innerHTML=listRows(db.expenses,x=>`<div class="patient"><b>${esc(x.type)} — ${fa(x.amount)} افغانی</b><div class="meta">تاریخ: ${esc(x.date)} · شرح: ${esc(x.desc)}<br>پرداخت به: ${esc(x.to||'—')}</div><div class="actions"><button class="danger" onclick="removeEntry('expenses','${x.id}')">حذف</button></div></div>`,'هنوز مصرفی ثبت نشده است.');
+}
+function renderWithdrawals(){
+ let el=document.getElementById('withdrawList');if(!el)return;
+ el.innerHTML=listRows(db.withdrawals,x=>`<div class="patient"><b>${fa(x.amount)} افغانی — ${esc(x.type)}</b><div class="meta">تاریخ: ${esc(x.date)} · برداشت‌کننده: ${esc(x.by)}<br>دلیل: ${esc(x.note||'—')}</div><div class="actions"><button class="danger" onclick="removeEntry('withdrawals','${x.id}')">حذف</button></div></div>`,'هنوز برداشتی ثبت نشده است.');
+}
+function removeEntry(group,eid){if(!confirm('این مورد حذف شود؟'))return;db[group]=db[group].filter(x=>x.id!==eid);save()}
+function setDefaultDates(){['labDate','purchaseDate','expenseDate','withdrawDate'].forEach(x=>{let el=document.getElementById(x);if(el)el.value=today()})}
+function addFormHandler(formId,group,build){
+ document.getElementById(formId).addEventListener('submit',e=>{e.preventDefault();db[group].push({id:id(),...build()});save();e.target.reset();setDefaultDates();alert('اطلاعات ثبت شد.')});
+}
+addFormHandler('labForm','labs',()=>({patientId:val('labPatient'),date:val('labDate'),due:val('labDue'),type:val('labType'),labName:val('labName'),cost:+val('labCost')||0,paid:+val('labPaid')||0,details:val('labDetails'),status:val('labStatus')}));
+addFormHandler('purchaseForm','purchases',()=>({date:val('purchaseDate'),seller:val('seller'),itemName:val('itemName'),qty:+val('itemQty')||0,unitPrice:+val('itemPrice')||0,total:+val('purchaseTotal')||((+val('itemQty')||0)*(+val('itemPrice')||0)),paid:+val('purchasePaid')||0,note:val('purchaseNote')}));
+addFormHandler('expenseForm','expenses',()=>({date:val('expenseDate'),type:val('expenseType'),desc:val('expenseDesc'),amount:+val('expenseAmount')||0,to:val('expenseTo')}));
+addFormHandler('withdrawForm','withdrawals',()=>({date:val('withdrawDate'),by:val('withdrawBy'),amount:+val('withdrawAmount')||0,type:val('withdrawType'),note:val('withdrawNote')}));
+
+setDefaultDates();
+render();
+</script>
+</body>
+</html>
